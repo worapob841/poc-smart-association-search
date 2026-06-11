@@ -13,33 +13,34 @@ See `00-overview.md`, `01-database-schema.md`, `02-design.md` for detail.
 - [x] Add Docker to the plan — Dockerfile task below + Deployment section in `02-design.md`
 - [x] Refresh this task.md — added tick-note convention + Docker tasks
 
-## Setup  (blocked on your go-ahead + venv permission)
-- [] Get explicit permission to create the Python venv
-- [] Scaffold project: `pyproject.toml`, `.env.example`, `.gitignore`, `.dockerignore`, `README.md`, `src/smart_search/`
-- [] Create venv + `pip install -e .`
-- [] `Dockerfile` — `python:3.11-slim`, install the package, stdio entrypoint (`python -m smart_search.server`); DB reachable via `host.docker.internal` (Mac) / `--network host` (Linux)
+## Setup
+- [x] git init + feature branch + initial commit — branch `feat/smart-search-mcp`, commit `2f2194c`; `.env` gitignored
+- [x] Scaffold project: `pyproject.toml`, `.env.example`, `.env`, `.gitignore`, `.dockerignore`, `README.md`, `src/smart_search/` — package layout in place; all modules `py_compile`-clean
+- [x] `Dockerfile` — `python:3.11-slim`, `pip install .`, stdio entrypoint; `.dockerignore` added; DB via `host.docker.internal` (Mac) / `--network host` (Linux)
+- [x] Get explicit permission to create the Python venv — approved: venv + pip
+- [x] Create venv + `pip install -e .` — `.venv` (Python 3.13.9); installed mcp 1.27.2, psycopg 3.3.4, numpy 2.4.6
 
 ## Core modules
-- [] `config.py` — load `.env` → frozen `Settings` (+ validation)
-- [] `db.py` — psycopg3 read-only pool + `guarded_query()` + row serializer (UTC→Bangkok)
-- [] `guard.py` — SQL allowlist (single-stmt, SELECT/WITH-only, keyword reject) + LIMIT wrap
-- [] `catalog.py` — `describe_schema()` text + data-reality notes (+ `schema://catalog` resource)
-- [] `mappings.py` — color enum (TH/EN) + RGB fallback; camera alias map; `resolve_camera()`
-- [] `time_utils.py` — Bangkok↔UTC; Thai time phrases/clock → hour ranges; relative dates
-- [] `queries.py` — `list_cameras`, `search_detections`, `find_loitering`, `get_detection`
-- [] `embeddings.py` — numpy cosine; `find_similar_faces`, `find_recurring_faces`
-- [] `server.py` — FastMCP app, `@mcp.tool` wiring, `main()` (stdio)
+- [x] `config.py` — frozen `Settings` from `.env` via python-dotenv (+ tz/max_rows validation)
+- [x] `db.py` — psycopg3 read-only pool (session `default_transaction_read_only`, `statement_timeout`, TZ=Asia/Bangkok) + `run_raw`/`guarded_query` + serializer; raw SQL sent verbatim so literal `%` is safe
+- [x] `guard.py` — single-stmt + SELECT/WITH allowlist + keyword reject (literals stripped first) + forced LIMIT wrap
+- [x] `catalog.py` — `describe_schema()` dict + data-reality notes (+ `schema://catalog` resource)
+- [x] `mappings.py` — TH/EN color→enum + RGB fallback (yellow/purple/brown); camera alias `resolve_camera()`
+- [x] `time_utils.py` — `to_bangkok()` parses local datetime/date → Bangkok-aware (NL phrasing handled by host LLM)
+- [x] `queries.py` — `list_cameras`, `search_detections` (enum + RGB-fallback branch), `find_loitering`, `get_detection`, `run_sql`
+- [x] `embeddings.py` — numpy cosine; `find_similar_faces`, `find_recurring_faces` (greedy clustering)
+- [x] `server.py` — FastMCP app, 8 `@mcp.tool`s + schema resource, `main()` (stdio)
 
-## Verification
-- [] Start server / `mcp dev` inspector
-- [] `list_cameras` → 2 cameras with counts (1069 / 772)
-- [] `search_detections`: male + orange top, 26 May morning → rows + coverage note
-- [] Yellow shirt → RGB fallback + "no YELLOW; approximate" note
-- [] `find_loitering(camera=1)` → busiest Bangkok windows
-- [] `get_detection(1)` → `find_similar_faces(1, 0.6)` → cosine matches
-- [] Guards: `SELECT count(*)`→1841 · `SELECT *` auto-capped · `DELETE` rejected
-- [] `docker build` + `docker run -i --rm` smoke test (DB via `host.docker.internal`)
-- [] Register MCP with a client (`claude mcp add smart-search -- …`, or dockerized: `command: docker`)
+Two harness scripts added: `scripts/smoke_test.py` (calls functions directly) and `scripts/mcp_client_check.py` (full MCP client over stdio).
+- [x] Start server over stdio — MCP `initialize` + `tools/list` OK via client SDK; all 8 tools registered
+- [x] `list_cameras` → cam1 `gunnolab-test` 1069 (active), cam2 `gunnolab-ui-test` 772 (inactive); times render `+07:00`
+- [x] `search_detections`: male + orange top, 26 May → detection 206 (ORANGE, male, age 30) + ~31% coverage note; Thai "ส้ม"→ORANGE
+- [x] Yellow shirt → RGB fallback: 3 nearest-by-RGB rows + "no stored color matches" note
+- [x] `find_loitering(camera=1, 26 May)` → 38 buckets, busiest 08:30 = 67 detections
+- [x] `get_detection(1)` + `find_similar_faces` → cosine validated (id1 nearest 0.54 → 0 at 0.6 is real; `find_recurring_faces` found 58 clusters ≥0.7)
+- [x] Guards: count→1841 · `SELECT *` auto-capped at MAX_ROWS · `DELETE`/multi-stmt rejected · `action='DELETE'` literal allowed (literal-strip works)
+- [] `docker build` + container smoke test (DB via `host.docker.internal`)
+- [] Register MCP with a client (`claude mcp add smart-search -- …`, or dockerized `command: docker`) — instructions in README
 
 ## Deferred / out of scope
 - [] (deferred) `ask()` embedded-Ollama NL endpoint — dropped from v1; host LLM does NL instead

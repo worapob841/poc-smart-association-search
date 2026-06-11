@@ -15,6 +15,10 @@ from .time_utils import to_bangkok
 
 _settings = get_settings()
 
+# Embedding reads transfer float8[512] arrays; fetch in binary with a longer timeout
+# than the default query guard (these are trusted internal analytic reads).
+_EMB_TIMEOUT_MS = 30000
+
 
 def _fetch_candidates(camera=None, start_local=None, end_local=None) -> list[dict]:
     where = ["fa.embedding IS NOT NULL"]
@@ -39,13 +43,14 @@ def _fetch_candidates(camera=None, start_local=None, end_local=None) -> list[dic
         WHERE {" AND ".join(where)}
         ORDER BY fa.start_date
     """
-    return db.run_raw(sql, params)
+    return db.run_raw(sql, params, binary=True, timeout_ms=_EMB_TIMEOUT_MS)
 
 
 def find_similar_faces(detection_id, similarity_threshold=None, limit=20,
                        camera=None, start_local=None, end_local=None) -> dict:
     threshold = _settings.similarity_threshold if similarity_threshold is None else float(similarity_threshold)
-    ref_rows = db.run_raw("SELECT embedding FROM face_attribute WHERE id = %(id)s", {"id": int(detection_id)})
+    ref_rows = db.run_raw("SELECT embedding FROM face_attribute WHERE id = %(id)s",
+                          {"id": int(detection_id)}, binary=True, timeout_ms=_EMB_TIMEOUT_MS)
     if not ref_rows or ref_rows[0].get("embedding") is None:
         return {"error": "no_embedding", "detection_id": int(detection_id)}
     ref = np.asarray(ref_rows[0]["embedding"], dtype=np.float64)

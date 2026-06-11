@@ -63,16 +63,20 @@ def _serialize_row(row: dict) -> dict:
     return {k: _serialize_value(v) for k, v in row.items()}
 
 
-def run_raw(sql: str, params=None) -> list[dict]:
+def run_raw(sql: str, params=None, *, binary: bool = False, timeout_ms: int | None = None) -> list[dict]:
     """Run a query inside a read-only transaction.
 
     `params` is passed through as-is: None means send the SQL verbatim (so literal '%' in
     raw run_sql queries isn't treated as a placeholder); a dict triggers named-parameter binding.
+    `binary=True` fetches results in binary (much faster/smaller for float8[] embeddings).
+    `timeout_ms` overrides statement_timeout for this transaction (heavier analytic reads).
     """
     pool = get_pool()
     with pool.connection() as conn:
         with conn.transaction():
-            cur = conn.execute(sql, params)
+            if timeout_ms is not None:
+                conn.execute(f"SET LOCAL statement_timeout = {int(timeout_ms)}")
+            cur = conn.execute(sql, params, binary=binary)
             rows = cur.fetchall()
     return [_serialize_row(r) for r in rows]
 
@@ -81,3 +85,10 @@ def guarded_query(sql: str, params=None, max_rows: int | None = None) -> list[di
     """Validate a raw user query, wrap it with a row cap, and run it read-only."""
     final = guard.validate_and_wrap(sql, max_rows or settings.max_rows)
     return run_raw(final, params)
+
+
+def close_pool() -> None:
+    global _pool
+    if _pool is not None:
+        _pool.close()
+        _pool = None

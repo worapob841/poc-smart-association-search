@@ -9,7 +9,7 @@ import json
 
 from mcp.server.fastmcp import FastMCP
 
-from . import catalog, embeddings, queries
+from . import catalog, db, embeddings, queries
 
 mcp = FastMCP("smart-search")
 
@@ -129,7 +129,10 @@ def run_sql(sql: str, max_rows: int | None = None) -> dict:
 
 
 def main():
-    mcp.run()
+    try:
+        mcp.run()
+    finally:
+        db.close_pool()
 
 
 if __name__ == "__main__":
