@@ -39,8 +39,8 @@ Two harness scripts added: `scripts/smoke_test.py` (calls functions directly) an
 - [x] `find_loitering(camera=1, 26 May)` → 38 buckets, busiest 08:30 = 67 detections
 - [x] `get_detection(1)` + `find_similar_faces` → cosine validated (id1 nearest 0.54 → 0 at 0.6 is real; `find_recurring_faces` found 58 clusters ≥0.7)
 - [x] Guards: count→1841 · `SELECT *` auto-capped at MAX_ROWS · `DELETE`/multi-stmt rejected · `action='DELETE'` literal allowed (literal-strip works)
-- [] `docker build` + container smoke test (DB via `host.docker.internal`)
-- [] Register MCP with a client (`claude mcp add smart-search -- …`, or dockerized `command: docker`) — instructions in README
+- [x] `docker build` + container smoke test — image `smart-search:latest` built; ran as MCP server, 8 tools listed, `list_cameras` reached host DB via `host.docker.internal`
+- [] Register MCP with a client — **your call**: run `claude mcp add` (venv or docker variant in README) at your preferred scope
 
 ## Deferred / out of scope
 - [] (deferred) `ask()` embedded-Ollama NL endpoint — dropped from v1; host LLM does NL instead
