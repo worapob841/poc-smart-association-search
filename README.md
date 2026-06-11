@@ -43,10 +43,13 @@ python -m venv .venv
 .venv/bin/mcp dev src/smart_search/server.py    # MCP Inspector (dev)
 ```
 
-Register with Claude:
+Register with Claude (pass DB env explicitly so it doesn't depend on the launch directory finding `.env`):
 
 ```bash
-claude mcp add smart-search -- /ABS/PATH/.venv/bin/python -m smart_search.server
+claude mcp add smart-search \
+  -e DB_HOST=localhost -e DB_PORT=5432 -e DB_NAME=face_platform_test_db \
+  -e DB_USER=face_platform_test -e DB_PASSWORD=YOUR_PASSWORD -e APP_TZ=Asia/Bangkok \
+  -- /ABS/PATH/.venv/bin/python -m smart_search.server
 ```
 
 ## Docker
