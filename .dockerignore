@@ -1,0 +1,11 @@
+.venv
+venv
+env
+.git
+.gitignore
+.env
+__pycache__
+*.pyc
+*.egg-info
+plans
+.DS_Store
